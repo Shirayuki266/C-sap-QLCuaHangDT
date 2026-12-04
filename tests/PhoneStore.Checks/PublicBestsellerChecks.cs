@@ -59,13 +59,13 @@ internal static class PublicBestsellerChecks
             var current=result.Items.Single(x=>x.ProductId==fixtures[1].Product.Id);Check.True(current.QuantitySold==5&&current.Name=="Current public bestseller label"&&current.ImageUrl=="/images/demo-phone.svg"&&current.MinPrice==2000m,"Public labels/min price are not current or historical ranking was repriced.");
             Check.True(result.Items.All(x=>x.QuantitySold<50),"Outside-period, pending or unpaid sale was counted.");
         });
-        await Check.Run("DEC.07 UTC+7 month rollover includes exact start and excludes next-month boundary without fallback",async()=>
+        await Check.Run("DEC.07 UTC+7 month rollover includes exact start and falls back to latest active month when current month is empty",async()=>
         {
             await using var db=c.Open();var service=new PublicBestsellerService(new(db,clock));clock.At=start;
             Check.True((await service.Read()).From==new DateOnly(2022,2,1),"UTC+7 month start drifted.");clock.At=start.AddTicks(-1);var january=await service.Read();
             Check.True(january.Items.Single().ProductId==fixtures[0].Product.Id&&january.Items.Single().QuantitySold==99,"Pre-boundary sale was assigned to February.");
             clock.At=end;var march=await service.Read();Check.True(march.From==new DateOnly(2022,3,1)&&march.Items.Single().ProductId==fixtures[11].Product.Id&&march.Items.Single().QuantitySold==50,"Exclusive next-month boundary failed.");
-            clock.At=new(2022,12,15);var empty=await service.Read();Check.True(empty.Items.Count==0&&empty.From==new DateOnly(2022,12,1),"Empty period silently fell back to another month.");clock.At=new(2022,2,15);
+            clock.At=new(2022,12,15);var fallback=await service.Read();Check.True(fallback.From==new DateOnly(2022,3,1)&&fallback.Items.Single().ProductId==fixtures[11].Product.Id&&fallback.Items.Single().QuantitySold==50,"Empty period did not fall back to latest month with completed sales.");clock.At=new(2022,2,15);
         });
         await Check.Run("DEC.07 public bestseller reads leave inventory payment and history unchanged; anonymous HTTP is bounded and redacted",async()=>
         {
