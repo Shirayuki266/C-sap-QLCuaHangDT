@@ -78,12 +78,14 @@ public sealed class CatalogWorkspace(IAdminApi api)
     public long? PendingProductId { get; private set; }
     private readonly HashSet<string> pendingLookups=[];
     public static string Kind(string kind) => kind is "brands" or "categories" ? kind : throw new AdminApiException("INVALID_INPUT",400);
-    public async Task<List<LookupRow>> Lookups(string kind, CancellationToken ct = default)
+    public Task<List<LookupRow>> Lookups(string kind, CancellationToken ct = default) => Lookups(kind, null, ct);
+    public async Task<List<LookupRow>> Lookups(string kind, string? query, CancellationToken ct = default)
     {
         var rows = new List<LookupRow>();
+        var q = string.IsNullOrWhiteSpace(query) ? "" : $"&query={Uri.EscapeDataString(query.Trim())}";
         for (var page=1;;page++)
         {
-            var batch=await api.GetAsync<PageResult<LookupRow>>($"/api/admin/lookups/{Kind(kind)}?page={page}&pageSize=100",ct);
+            var batch=await api.GetAsync<PageResult<LookupRow>>($"/api/admin/lookups/{Kind(kind)}?page={page}&pageSize=100{q}",ct);
             rows.AddRange(batch.Items); if(rows.Count>=batch.Total){pendingLookups.Remove(kind);return rows;}
             if(batch.Items.Count==0)throw new AdminApiException("INVALID_RESPONSE");
         }
@@ -105,6 +107,14 @@ public sealed class CatalogWorkspace(IAdminApi api)
         var path=$"/api/admin/lookups/{Kind(kind)}";
         if(pendingLookups.Contains(kind))throw new AdminApiException("READBACK_REQUIRED");
         if(id==0)await api.CreateAsync(path,input,ct); else await api.PutAsync(path+"/"+id,input,ct);
+        pendingLookups.Add(kind);
+        try{return await Lookups(kind,ct);}catch(AdminApiException){throw new AdminApiException("READBACK_REQUIRED");}
+    }
+    public async Task<List<LookupRow>> DeleteLookup(string kind, int id, CancellationToken ct=default)
+    {
+        var path=$"/api/admin/lookups/{Kind(kind)}/{id}";
+        if(pendingLookups.Contains(kind))throw new AdminApiException("READBACK_REQUIRED");
+        await api.DeleteAsync(path,ct);
         pendingLookups.Add(kind);
         try{return await Lookups(kind,ct);}catch(AdminApiException){throw new AdminApiException("READBACK_REQUIRED");}
     }

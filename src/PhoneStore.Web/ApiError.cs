@@ -15,7 +15,7 @@ public sealed record ApiError(string Code, string Message, string TraceId, [prop
         "FORBIDDEN" => 403,
         "NOT_FOUND" => 404,
         "METHOD_NOT_ALLOWED" => 405,
-        "CONCURRENT_UPDATE" or "INVALID_STATE" or "OUT_OF_STOCK" or "PRICE_CHANGED" => 409,
+        "CONCURRENT_UPDATE" or "INVALID_STATE" or "OUT_OF_STOCK" or "PRICE_CHANGED" or "IN_USE" => 409,
         "DATABASE_UNAVAILABLE" => 503,
         _ => 500
     };

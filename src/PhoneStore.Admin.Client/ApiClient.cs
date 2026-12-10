@@ -158,6 +158,18 @@ public sealed class ApiClient : IAdminApi
         }
         finally { writes.Release(); }
     }
+
+    public async Task DeleteAsync(string path, CancellationToken cancellationToken = default)
+    {
+        ValidatePath(path); await writes.WaitAsync(cancellationToken);
+        try
+        {
+            RequireSession(); if (NeedsReconciliation) throw new AdminApiException("UNCERTAIN");
+            using var response = await WriteAsync(path, new EmptyInput(), cancellationToken, HttpMethod.Delete);
+            if (response.StatusCode != HttpStatusCode.NoContent) { NeedsReconciliation = true; throw new AdminApiException("UNCERTAIN"); }
+        }
+        finally { writes.Release(); }
+    }
     private sealed record CreatedId(long Id);
 
     public async Task<UploadedProductImage> UploadProductImageAsync(byte[] content, CancellationToken cancellationToken = default)
