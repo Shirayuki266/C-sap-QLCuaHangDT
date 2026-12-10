@@ -19,5 +19,10 @@ public static class LookupEndpoints
             if (id <= 0) throw Rules.Error("INVALID_INPUT", "Mã danh mục không hợp lệ.");
             await service.Save(CommerceEndpoints.Actor(context), kind, id, input); return Results.NoContent();
         });
+        admin.MapDelete("/{kind}/{id:int}", async (string kind, int id, LookupService service, HttpContext context) =>
+        {
+            if (id <= 0) throw Rules.Error("INVALID_INPUT", "Mã danh mục không hợp lệ.");
+            await service.Delete(CommerceEndpoints.Actor(context), kind, id); return Results.NoContent();
+        });
     }
 }

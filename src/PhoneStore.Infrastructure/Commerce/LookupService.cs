@@ -37,4 +37,21 @@ public sealed class LookupService(BusinessKernel kernel)
         }
         throw Rules.Error("NOT_FOUND", "Không tìm thấy loại danh mục.");
     });
+    public Task Delete(Actor actor, string kind, int id) => kernel.Write(async () =>
+    {
+        await kernel.Require(actor, "ADMIN"); if (id <= 0) throw Rules.Error("INVALID_INPUT", "Mã danh mục không hợp lệ.");
+        if (kind == "brands")
+        {
+            var row = await kernel.Db.Brands.FindAsync(id) ?? throw Rules.Error("NOT_FOUND", "Không tìm thấy hãng.");
+            if (await kernel.Db.Products.AnyAsync(p => p.BrandId == id)) throw Rules.Error("IN_USE", "Không thể xóa hãng đang có sản phẩm sử dụng.");
+            kernel.Db.Brands.Remove(row); await kernel.Db.SaveChangesAsync(); return true;
+        }
+        if (kind == "categories")
+        {
+            var row = await kernel.Db.Categories.FindAsync(id) ?? throw Rules.Error("NOT_FOUND", "Không tìm thấy danh mục.");
+            if (await kernel.Db.Products.AnyAsync(p => p.CategoryId == id)) throw Rules.Error("IN_USE", "Không thể xóa danh mục đang có sản phẩm sử dụng.");
+            kernel.Db.Categories.Remove(row); await kernel.Db.SaveChangesAsync(); return true;
+        }
+        throw Rules.Error("NOT_FOUND", "Không tìm thấy loại danh mục.");
+    });
 }

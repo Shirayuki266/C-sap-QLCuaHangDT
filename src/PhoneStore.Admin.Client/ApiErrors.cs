@@ -23,6 +23,7 @@ public sealed class AdminApiException(string code, int status = 0, string? trace
             "NOT_FOUND" => "Không tìm thấy dữ liệu. Vui lòng tải lại danh sách.",
             "CONCURRENT_UPDATE" => "Dữ liệu đã thay đổi, vui lòng tải lại.",
             "INVALID_STATE" => "Trạng thái đã thay đổi. Vui lòng tải lại và kiểm tra kết quả trước khi thao tác tiếp.",
+            "IN_USE" => "Không thể xóa vì đang có sản phẩm sử dụng mục này.",
             "OUT_OF_STOCK" => "Không đủ hàng khả dụng. Vui lòng tải lại dữ liệu.",
             "DATABASE_UNAVAILABLE" => "Cơ sở dữ liệu chưa sẵn sàng. Vui lòng thử lại sau.",
             "INVALID_SERVER" => "Địa chỉ máy chủ chưa hợp lệ. HTTP chỉ được dùng trên máy cục bộ; máy khác phải dùng HTTPS.",

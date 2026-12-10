@@ -22,7 +22,16 @@ internal static class LookupChecks
                 var internalRows = await service.List(c.Admin, kind, "Disabled", pageSize: 1);
                 Check.True(internalRows.Items.Any(x => x.Id == id) && !internalRows.Items[0].Active, "Disabled lookup/history lost.");
                 await CommerceContext.Reject("NOT_FOUND", async () => await service.Save(c.Admin, kind, int.MaxValue, new("Missing")));
+                var tempId = await service.Save(c.Admin, kind, 0, new("TempDelete " + kind));
+                await service.Delete(c.Admin, kind, tempId);
+                Check.True(!(await service.List(c.Admin, kind, "TempDelete")).Items.Any(x => x.Id == tempId), "Unused lookup was not deleted.");
             }
+            await using var db2 = c.Open(); var svc = new LookupService(c.Kernel(db2));
+            var usedBrand = await svc.Save(c.Admin, "brands", 0, new("UsedBrand"));
+            var usedCat = await svc.Save(c.Admin, "categories", 0, new("UsedCat"));
+            await new ProductService(c.Kernel(db2)).Save(c.Admin, 0, new("LK-INUSE", "Used Phone", usedBrand, usedCat, "", "", "", true, [new(0, "LK-INUSE-1", "Black", 128, 1000000, 10, true, null)], []));
+            await CommerceContext.Reject("IN_USE", async () => await svc.Delete(c.Admin, "brands", usedBrand));
+            await CommerceContext.Reject("IN_USE", async () => await svc.Delete(c.Admin, "categories", usedCat));
         });
         await Check.Run("A08 HTTP roles, CSRF, malformed paging and successful writes use real backend", async () =>
         {
